@@ -1,5 +1,5 @@
 psycopg2-binary==2.9.13
 faker==40.69.0
 pandas
-streamlit>=1.5
+streamlit>=1.50
 plotly
