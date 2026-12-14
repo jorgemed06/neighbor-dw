@@ -12,10 +12,3 @@
 3. python sql/02_datos/generar_datos.py
 4. sql/03_dw/dw_ddl.sql
 5. sql/etl_run.sql
-
-## Reglas
-- Cada uno trabaja SOLO en su carpeta (sql/parteX, su página en app/).
-- Siempre `git pull` antes de `git push`.
-- Commits desde tu propia cuenta, con prefijo: `[P3] carga dim_plan con fila Sin Plan`
-- No cambiar nombres de claves sk_ del contrato (03_dw). Agregar columnas sí.
-- Si no está en el repo, no existe.
