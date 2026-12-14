@@ -1,6 +1,11 @@
+import sys
+from pathlib import Path
+
 import plotly.express as px
 import streamlit as st
 
+# Permite importar app/db.py tanto desde Inicio.py como ejecutando esta página sola
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from db import consultar
 
 st.set_page_config(page_title="Clientes y anfitriones", layout="wide")
@@ -8,21 +13,21 @@ st.title("Clientes y anfitriones")
 
 # Filtros laterales
 st.sidebar.header("Filtros")
-tipo_persona = st.sidebar.selectbox(
-    "Tipo de persona", ["Todos", "persona", "empresa"]
-)
-estado_cuenta = st.sidebar.selectbox(
-    "Estado de cuenta", ["Todos", "activa", "suspendida", "inactiva"]
-)
+# Valores reales de dw.dim_usuario: tipo_persona = individual | empresa
+#                                    estado_cuenta = activa | suspendida | cerrada
+TIPOS = {"Todos": None, "Persona natural": "individual", "Empresa": "empresa"}
+ESTADOS = {"Todos": None, "Activa": "activa", "Suspendida": "suspendida", "Cerrada": "cerrada"}
+tipo_persona = TIPOS[st.sidebar.selectbox("Tipo de persona", list(TIPOS))]
+estado_cuenta = ESTADOS[st.sidebar.selectbox("Estado de cuenta", list(ESTADOS))]
 
 filtros = ["u.es_actual = TRUE"]
 params = []
 
-if tipo_persona != "Todos":
+if tipo_persona is not None:
     filtros.append("u.tipo_persona = %s")
     params.append(tipo_persona)
 
-if estado_cuenta != "Todos":
+if estado_cuenta is not None:
     filtros.append("u.estado_cuenta = %s")
     params.append(estado_cuenta)
 
@@ -85,7 +90,7 @@ if not df_verif.empty:
         text="usuarios",
         labels={"nivel_verificacion": "Nivel de verificación (0-3)", "usuarios": "Usuarios"},
     )
-    col1.plotly_chart(fig_verif, use_container_width=True)
+    col1.plotly_chart(fig_verif, width="stretch")
 else:
     col1.info("Sin datos de usuarios para los filtros seleccionados.")
 
@@ -108,7 +113,7 @@ if not df_checks.empty:
         text="aprobados",
         labels={"tipo": "Tipo de verificación", "aprobados": "Aprobadas"},
     )
-    col2.plotly_chart(fig_checks, use_container_width=True)
+    col2.plotly_chart(fig_checks, width="stretch")
 
 st.divider()
 
@@ -133,7 +138,7 @@ with col3:
         """
     )
     if not df_anf.empty:
-        st.dataframe(df_anf, use_container_width=True, hide_index=True)
+        st.dataframe(df_anf, width="stretch", hide_index=True)
     else:
         st.info("Todavía no hay suficientes reseñas cargadas en fact_resenas.")
 
@@ -154,7 +159,7 @@ with col4:
         """
     )
     if not df_cli.empty:
-        st.dataframe(df_cli, use_container_width=True, hide_index=True)
+        st.dataframe(df_cli, width="stretch", hide_index=True)
     else:
         st.info("Todavía no hay datos de actividad de clientes en fact_resenas.")
 
@@ -183,7 +188,7 @@ if not df_calif.empty:
         text="cantidad",
         labels={"calificacion": "Estrellas", "cantidad": "Reseñas"},
     )
-    col5.plotly_chart(fig_calif, use_container_width=True)
+    col5.plotly_chart(fig_calif, width="stretch")
 else:
     col5.info("Sin reseñas cargadas.")
 
@@ -208,7 +213,7 @@ if not df_mes.empty:
         markers=True,
         labels={"mes": "Mes", "resenas": "Cantidad de reseñas"},
     )
-    col6.plotly_chart(fig_mes, use_container_width=True)
+    col6.plotly_chart(fig_mes, width="stretch")
 else:
     col6.info("Sin serie temporal de reseñas.")
 
@@ -230,6 +235,6 @@ with st.expander("Ver cambios históricos de usuarios (SCD Tipo 2)"):
         """
     )
     if not df_hist.empty:
-        st.dataframe(df_hist, use_container_width=True, hide_index=True)
+        st.dataframe(df_hist, width="stretch", hide_index=True)
     else:
         st.info("Aún no se han registrado cambios históricos en dim_usuario.")
