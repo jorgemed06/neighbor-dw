@@ -12,24 +12,35 @@
 --             analizar, no necesita datos sensibles (coherente con el
 --             esquema de seguridad del primer parcial).
 --
---  Se puede ejecutar varias veces: si el método ya existe, lo actualiza.
+--  La carga está dentro del procedimiento stg.cargar_dim_metodo_pago() para que
+--  etl_run.sql la pueda llamar con CALL.
+--  Se puede ejecutar varias veces: si el método ya existe, lo actualiza (SCD tipo 1).
 -- =====================================================================
 
-INSERT INTO dw.dim_metodo_pago (id_metodo, tipo, marca, descripcion)
-SELECT
-    m.id_metodo,
-    LOWER(TRIM(m.tipo))                                         AS tipo,
-    COALESCE(NULLIF(TRIM(m.marca), ''), 'Cuenta bancaria')      AS marca,
-    CASE
-        WHEN LOWER(TRIM(m.tipo)) = 'tarjeta'
-            THEN 'Tarjeta ' || COALESCE(NULLIF(TRIM(m.marca), ''), 'sin marca')
-        ELSE 'Cuenta bancaria'
-    END                                                         AS descripcion
-FROM oltp.metodo_pago m
-ON CONFLICT (id_metodo) DO UPDATE
-SET tipo        = EXCLUDED.tipo,
-    marca       = EXCLUDED.marca,
-    descripcion = EXCLUDED.descripcion;
+CREATE OR REPLACE PROCEDURE stg.cargar_dim_metodo_pago()
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    INSERT INTO dw.dim_metodo_pago (id_metodo, tipo, marca, descripcion)
+    SELECT
+        m.id_metodo,
+        LOWER(TRIM(m.tipo))                                         AS tipo,
+        COALESCE(NULLIF(TRIM(m.marca), ''), 'Cuenta bancaria')      AS marca,
+        CASE
+            WHEN LOWER(TRIM(m.tipo)) = 'tarjeta'
+                THEN 'Tarjeta ' || COALESCE(NULLIF(TRIM(m.marca), ''), 'sin marca')
+            ELSE 'Cuenta bancaria'
+        END                                                         AS descripcion
+    FROM oltp.metodo_pago m
+    ON CONFLICT (id_metodo) DO UPDATE
+    SET tipo        = EXCLUDED.tipo,
+        marca       = EXCLUDED.marca,
+        descripcion = EXCLUDED.descripcion;
+END;
+$$;
+
+-- Ejecutar la carga
+CALL stg.cargar_dim_metodo_pago();
 
 -- Verificación: cuántos métodos hay de cada tipo y marca
 SELECT tipo, marca, descripcion, COUNT(*) AS cantidad
