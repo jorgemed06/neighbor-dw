@@ -1,4 +1,12 @@
-CREATE OR REPLACE PROCEDURE dw.sp_etl_fact_resenas()
+-- =====================================================================
+--  sql/parte4/03_etl_fact_resenas.sql · Parte 4 (Usuarios y reputación)
+--  ETL de dw.fact_resenas · grano: una reseña
+--  Corrección (13/12): el procedimiento se crea en el esquema stg.
+-- =====================================================================
+
+DROP PROCEDURE IF EXISTS dw.sp_etl_fact_resenas();
+
+CREATE OR REPLACE PROCEDURE stg.sp_etl_fact_resenas()
 LANGUAGE plpgsql
 AS $$
 BEGIN
@@ -36,3 +44,11 @@ BEGIN
     );
 END;
 $$;
+
+-- Ejecutar la carga
+CALL stg.sp_etl_fact_resenas();
+
+-- Verificación: todas las reseñas del OLTP deben estar en el hecho (esperado: diferencia 0)
+SELECT (SELECT COUNT(*) FROM oltp.resena)     AS resenas_oltp,
+       (SELECT COUNT(*) FROM dw.fact_resenas) AS resenas_dw,
+       (SELECT COUNT(*) FROM oltp.resena) - (SELECT COUNT(*) FROM dw.fact_resenas) AS diferencia;
